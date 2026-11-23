@@ -595,7 +595,9 @@ def procesar(db, correos, indice, args, configuracion, catalogos):
             incidencia = any(a["estado"] != "con_texto" for a in evidencia["adjuntos"])
             estado = "evidencia_con_pendientes" if incidencia else "evidencia_preparada"
             resultado = None
-            if configuracion:
+            if configuracion and incidencia:
+                estado = "pendiente_adjuntos"
+            if configuracion and not incidencia:
                 db.execute("INSERT OR REPLACE INTO correos VALUES (?, ?, ?, ?, ?, ?, ?)",
                            (ident, huella, estado, json.dumps(evidencia), None, None, None))
                 db.commit()
@@ -607,7 +609,7 @@ def procesar(db, correos, indice, args, configuracion, catalogos):
                              or a["verificacion_responsable"] != "coincidencia_directorio"
                              or a["verificacion_dependencia"] != "coincidencia_directorio"
                              for a in resultado)
-                estado = ("requiere_revision" if incidencia or dudoso or (not resultado and evidencia["enlaces"])
+                estado = ("requiere_revision" if dudoso or (not resultado and evidencia["enlaces"])
                           else "clasificado" if resultado else "sin_actividad")
             db.execute("INSERT OR REPLACE INTO correos VALUES (?, ?, ?, ?, ?, ?, ?)",
                        (ident, huella, estado, json.dumps(evidencia), configuracion,
